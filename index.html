@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สำหรับไข่มุก (For Khaimook)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            overflow: hidden; /* ป้องกันการเลื่อนหน้าจอเวลาหัวใจลอย */
+        }
+        
+        /* Animation หัวใจเต้น */
+        @keyframes heartbeat {
+            0% { transform: scale(1); }
+            25% { transform: scale(1.1); }
+            40% { transform: scale(1); }
+            60% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .heart-beat {
+            animation: heartbeat 1.5s infinite;
+        }
+
+        /* Animation หัวใจลอย */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(100vh) scale(0.5);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-10vh) scale(1.5);
+                opacity: 0;
+            }
+        }
+
+        .floating-heart {
+            position: absolute;
+            bottom: -20px;
+            animation: floatUp 4s linear forwards;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Gradient Text */
+        .text-gradient {
+            background: linear-gradient(to right, #ec4899, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        /* Effect เวลากดจิ้ม (Particle Burst) */
+        .click-particle {
+            position: absolute;
+            pointer-events: none;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            z-index: 9999;
+            animation: particle-explode 0.8s ease-out forwards;
+        }
+
+        @keyframes particle-explode {
+            0% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--tx), var(--ty)) scale(0);
+                opacity: 0;
+            }
+        }
+        
+        /* สไตล์สำหรับการเปลี่ยนข้อความให้นุ่มนวล */
+        #main-text {
+            transition: opacity 0.3s ease;
+        }
+        .fade-out {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-pink-100 via-purple-100 to-rose-200 h-screen w-screen flex items-center justify-center relative">
+
+    <!-- Container หลัก -->
+    <div class="glass-card p-8 md:p-12 rounded-3xl shadow-2xl text-center max-w-md w-full mx-4 z-10 transition-all duration-500 transform hover:scale-105">
+        
+        <!-- ส่วนอัปโหลดรูปภาพ -->
+        <div class="relative mx-auto w-32 h-32 md:w-40 md:h-40 mb-6 rounded-full border-4 border-pink-200 overflow-hidden cursor-pointer group shadow-lg bg-pink-50" onclick="document.getElementById('image-upload').click()">
+            <img id="preview-img" src="Screenshot 2026-01-31 210043.png" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" alt="รูปไข่มุก">
+            <div class="absolute inset-0 bg-black bg-opacity-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                <span class="text-white text-xs md:text-sm font-bold drop-shadow-md">แตะเพื่อใส่รูป</span>
+            </div>
+            <input type="file" id="image-upload" accept="image/*" class="hidden" onchange="loadFile(event)">
+        </div>
+
+        <!-- Icon / Emoji -->
+        <div class="text-4xl md:text-5xl mb-4 heart-beat cursor-pointer select-none" onclick="createBurst(event)">
+            💖
+        </div>
+
+        <!-- ข้อความหัวข้อ -->
+        <h1 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4">
+            ถึง... <span class="text-pink-500">ไข่มุก</span> 🦪✨
+        </h1>
+
+        <!-- กล่องข้อความที่จะเปลี่ยน (ข้อความตรงกลาง) -->
+        <div id="message-box" class="min-h-[100px] flex items-center justify-center">
+            <p id="main-text" class="text-gray-600 text-lg md:text-xl leading-relaxed font-medium">
+                มีอะไรบางอย่าง...<br>อยากจะบอกมาตั้งนานแล้ว
+            </p>
+        </div>
+
+        <!-- ปุ่มกด -->
+        <button id="love-btn" onclick="revealLove(event)" class="mt-8 px-8 py-3 bg-gradient-to-r from-pink-500 to-rose-500 text-white font-semibold rounded-full shadow-lg transform transition hover:-translate-y-1 hover:shadow-xl active:scale-95 text-lg w-full overflow-hidden relative">
+            กดดูความในใจสิ
+        </button>
+
+    </div>
+
+    <!-- Script การทำงาน -->
+    <script>
+        // รายการข้อความที่จะเปลี่ยนไปเรื่อยๆ
+        const loveMessages = [
+            `<span class="text-2xl font-bold text-gradient">เค้ารักไข่มุกนะ! ❤️</span><br><span class="text-sm text-gray-500 mt-2 block">เป็นแฟนที่น่ารักแบบนี้ตลอดไปนะเบบี๋หมุเด้ง</span>`,
+            `<span class="text-xl font-semibold text-pink-600">ขอบคุณที่เข้ามาในชีวิตเค้านะ</span><br><span class="text-sm text-gray-500">เค้ารักไข่มุกมากเลยนะ</span>`,
+            `<span class="text-xl font-semibold text-purple-600">เค้าขอโทษบางทีที่เค้าไม่ค่อยสนใจเทอบางทีที่เค้าละเลยยเทอ</span><br><span class="text-sm text-gray-500">อ้วนคือของขวัญที่ดีที่สุดในปีนี้ของเค้าแล้ว</span>`,
+            `<span class="text-xl font-semibold text-rose-600">บางทีที่เค้าพูดไม่ดี ทำให้เทอไม่สบายใจเค้าอยากจะขอโทดจริงๆ</span><br><span class="text-sm text-gray-500">อยู่ข้างๆเค้าาาแบบนี้ไปนานๆ นะ</span>`,
+            `<span class="text-2xl font-bold text-gradient">เค้ารักไข่มุกไม่น้อยลงจากวันแรกเลย บางครั้งที่เค้าทำให้เทอคิดแบบนั้นเค้าขอโทดนะ🦪💖</span><br><span class="text-sm text-gray-500 mt-2 block">อยู่เป็นความสุขให้กันแบบนี้ตลอดไปนะ</span>`
+        ];
+        
+        let messageIndex = 0;
+
+        // ฟังก์ชันสร้างเอฟเฟกต์จุดกระจาย
+        function createClickEffect(e) {
+            const colors = ['#FF69B4', '#FF1493', '#8A2BE2', '#9370DB', '#FFB6C1', '#FFD700'];
+            const particleCount = 25;
+
+            const x = e.clientX || (e.touches && e.touches[0].clientX);
+            const y = e.clientY || (e.touches && e.touches[0].clientY);
+
+            if (!x || !y) return;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('click-particle');
+                const angle = Math.random() * Math.PI * 2;
+                const velocity = Math.random() * 120 + 60;
+                const tx = Math.cos(angle) * velocity;
+                const ty = Math.sin(angle) * velocity;
+
+                particle.style.setProperty('--tx', `${tx}px`);
+                particle.style.setProperty('--ty', `${ty}px`);
+                particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                particle.style.left = `${x}px`;
+                particle.style.top = `${y}px`;
+                
+                document.body.appendChild(particle);
+                setTimeout(() => particle.remove(), 800);
+            }
+        }
+
+        // ฟังก์ชันสำหรับโหลดรูปภาพ
+        function loadFile(event) {
+            const output = document.getElementById('preview-img');
+            if(event.target.files && event.target.files[0]) {
+                output.src = URL.createObjectURL(event.target.files[0]);
+                output.onload = function() {
+                    URL.revokeObjectURL(output.src);
+                }
+            }
+        }
+
+        function revealLove(event) {
+            createClickEffect(event);
+
+            const mainText = document.getElementById('main-text');
+            const btn = document.getElementById('love-btn');
+            
+            // ใส่ animation fade ให้ข้อความ
+            mainText.classList.add('fade-out');
+            
+            setTimeout(() => {
+                // เปลี่ยนข้อความตามลำดับ
+                mainText.innerHTML = loveMessages[messageIndex];
+                mainText.classList.remove('fade-out');
+                
+                // เลื่อนลำดับข้อความ (ถ้าถึงอันสุดท้ายจะวนกลับมาใหม่)
+                messageIndex = (messageIndex + 1) % loveMessages.length;
+                
+                // เปลี่ยนคำบนปุ่ม
+                if (messageIndex === 1) {
+                    btn.textContent = "รักเค้ามั้ย? (จิ้มอีก)";
+                    btn.classList.replace('from-pink-500', 'from-purple-500');
+                    btn.classList.replace('to-rose-500', 'to-indigo-500');
+                    startHeartRain();
+                } else {
+                    btn.textContent = "จิ้มดูความในใจอีกสิ ✨";
+                    createBurst();
+                }
+            }, 300);
+        }
+
+        function createHeart() {
+            const heart = document.createElement('div');
+            const hearts = ['❤️', '💖', '💗', '💓', '💝', '💞', '🌸', '✨'];
+            heart.innerText = hearts[Math.floor(Math.random() * hearts.length)];
+            heart.classList.add('floating-heart');
+            heart.style.left = Math.random() * 100 + 'vw';
+            const size = Math.random() * 20 + 20;
+            heart.style.fontSize = size + 'px';
+            heart.style.animationDuration = (Math.random() * 2 + 3) + 's';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 5000);
+        }
+
+        function startHeartRain() {
+            let count = 0;
+            const interval = setInterval(() => {
+                createHeart();
+                count++;
+                if (count > 40) clearInterval(interval);
+            }, 100);
+        }
+
+        function createBurst() {
+            for(let i=0; i<12; i++) {
+                setTimeout(createHeart, i * 80);
+            }
+        }
+        
+        setInterval(createHeart, 1200);
+    </script>
+</body>
+</html>
